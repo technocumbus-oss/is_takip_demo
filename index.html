@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>İş Takip</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f5f3;color:#1a1a1a;min-height:100vh}
+
+/* NAV */
+nav{background:#fff;border-bottom:1px solid #e5e5e5;padding:0 1.5rem;display:flex;align-items:center;justify-content:space-between;height:52px;position:sticky;top:0;z-index:100}
+.nav-brand{font-size:16px;font-weight:600;color:#1a1a1a}
+.nav-tabs{display:flex;gap:4px}
+.tab-btn{padding:6px 14px;border:none;background:none;cursor:pointer;font-size:13px;color:#666;border-radius:6px;transition:all 0.15s}
+.tab-btn:hover{background:#f5f5f3;color:#1a1a1a}
+.tab-btn.active{background:#185FA5;color:#fff}
+
+/* LAYOUT */
+.container{max-width:1100px;margin:0 auto;padding:1.5rem}
+
+/* STATS */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:1.5rem}
+.stat{background:#fff;border:1px solid #e5e5e5;border-radius:10px;padding:14px 16px;text-align:center}
+.stat-num{font-size:26px;font-weight:600}
+.stat-label{font-size:12px;color:#888;margin-top:2px}
+.s-total .stat-num{color:#1a1a1a}
+.s-wait .stat-num{color:#888}
+.s-prog .stat-num{color:#185FA5}
+.s-done .stat-num{color:#3B6D11}
+
+/* TOOLBAR */
+.toolbar{display:flex;gap:8px;margin-bottom:1rem;flex-wrap:wrap;align-items:center}
+.toolbar input{flex:1;min-width:180px;padding:8px 12px;border:1px solid #ddd;border-radius:8px;font-size:13px;background:#fff;color:#1a1a1a}
+.toolbar input:focus{outline:none;border-color:#185FA5}
+.toolbar select{padding:8px 10px;border:1px solid #ddd;border-radius:8px;font-size:13px;background:#fff;color:#1a1a1a;cursor:pointer}
+.btn{padding:8px 14px;border:1px solid #ddd;border-radius:8px;background:#fff;color:#1a1a1a;font-size:13px;cursor:pointer;transition:all 0.15s}
+.btn:hover{background:#f5f5f3}
+.btn.primary{background:#185FA5;color:#fff;border-color:#185FA5}
+.btn.primary:hover{background:#0C447C}
+
+/* FORM */
+.form-panel{background:#fff;border:1px solid #e5e5e5;border-radius:12px;padding:1.25rem;margin-bottom:1.25rem;display:none}
+.form-panel.show{display:block}
+.form-panel h3{font-size:15px;font-weight:600;margin-bottom:1rem}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.form-row.full{grid-template-columns:1fr}
+.field{display:flex;flex-direction:column;gap:4px}
+.field label{font-size:12px;color:#666;font-weight:500}
+.field input,.field select,.field textarea{padding:8px 10px;border:1px solid #ddd;border-radius:8px;font-size:13px;color:#1a1a1a;background:#fafafa}
+.field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:#185FA5;background:#fff}
+.field textarea{resize:vertical;min-height:72px;font-family:inherit}
+.form-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+
+/* LIST VIEW */
+.tasks{display:flex;flex-direction:column;gap:8px}
+.task-card{background:#fff;border:1px solid #e5e5e5;border-radius:12px;padding:14px 16px;transition:border-color 0.15s}
+.task-card:hover{border-color:#ccc}
+.task-card.expanded{border-color:#185FA5}
+.task-top{display:flex;align-items:flex-start;gap:10px}
+.task-check{width:20px;height:20px;border:2px solid #ccc;border-radius:5px;flex-shrink:0;margin-top:1px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all 0.15s}
+.task-check:hover{border-color:#185FA5}
+.task-check.done{background:#185FA5;border-color:#185FA5;color:#fff;font-size:12px}
+.task-info{flex:1;cursor:pointer}
+.task-title{font-size:14px;font-weight:500;color:#1a1a1a}
+.task-title.done{text-decoration:line-through;color:#aaa}
+.task-badges{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.badge{font-size:11px;padding:2px 8px;border-radius:20px}
+.p-dusuk{background:#EAF3DE;color:#27500A}
+.p-orta{background:#FAEEDA;color:#633806}
+.p-yuksek{background:#FAECE7;color:#4A1B0C}
+.p-kritik{background:#FCEBEB;color:#501313}
+.s-bekliyor{background:#f1efea;color:#444}
+.s-devam{background:#E6F1FB;color:#042C53}
+.s-tamamlandi{background:#EAF3DE;color:#173404}
+.s-iptal{background:#FCEBEB;color:#501313}
+.task-meta{display:flex;gap:16px;margin-top:8px;margin-left:30px;font-size:12px;color:#888;flex-wrap:wrap}
+.task-detail{margin-top:10px;margin-left:30px;padding-top:10px;border-top:1px solid #f0f0f0;display:none}
+.task-detail.show{display:block}
+.task-detail p{font-size:13px;color:#555;margin-bottom:8px}
+.task-detail-meta{font-size:12px;color:#aaa;margin-bottom:10px}
+.task-actions{display:flex;gap:6px}
+.btn-sm{padding:5px 10px;font-size:12px;border:1px solid #ddd;border-radius:6px;background:#f5f5f3;color:#1a1a1a;cursor:pointer}
+.btn-sm:hover{background:#eee}
+.btn-sm.danger{color:#A32D2D;border-color:#F7C1C1;background:#fff}
+.empty{text-align:center;padding:3rem;color:#bbb;font-size:14px}
+
+/* KANBAN */
+.kanban{display:none}
+.kanban.show{display:block}
+.kb-cols{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;overflow-x:auto}
+.kb-col{background:#f0efe9;border-radius:12px;padding:10px;min-height:400px}
+.kb-col-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;padding:0 2px}
+.kb-col-title{font-size:13px;font-weight:600;color:#1a1a1a}
+.kb-col-count{font-size:11px;color:#888;background:#fff;border:1px solid #e5e5e5;border-radius:20px;padding:1px 7px}
+.kb-bar{height:3px;border-radius:2px;margin-bottom:8px}
+.bar-gray{background:#B4B2A9}
+.bar-blue{background:#185FA5}
+.bar-amber{background:#EF9F27}
+.bar-green{background:#639922}
+.kb-card{background:#fff;border:1px solid #e5e5e5;border-radius:8px;padding:10px 12px;margin-bottom:8px;cursor:grab;user-select:none}
+.kb-card:hover{border-color:#ccc}
+.kb-card.dragging{opacity:0.35;cursor:grabbing}
+.kb-card-title{font-size:13px;font-weight:500;color:#1a1a1a;margin-bottom:6px}
+.kb-card.done-card .kb-card-title{text-decoration:line-through;color:#aaa}
+.kb-card-meta{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.kb-card-cat{font-size:11px;color:#888}
+.kb-card-date{font-size:11px;color:#aaa;margin-left:auto}
+.drop-zone{border:2px dashed #ddd;border-radius:8px;height:52px;display:none;align-items:center;justify-content:center;margin-bottom:8px;font-size:12px;color:#bbb}
+.drop-zone.active{display:flex}
+
+/* LIST VIEW toggle */
+.list-view{display:none}
+.list-view.show{display:block}
+
+@media(max-width:640px){
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .kb-cols{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .form-row{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <span class="nav-brand">İş Takip</span>
+  <div class="nav-tabs">
+    <button class="tab-btn active" onclick="switchView('list')">Liste</button>
+    <button class="tab-btn" onclick="switchView('kanban')">Kanban</button>
+  </div>
+</nav>
+
+<div class="container">
+
+  <div class="stats" id="stats"></div>
+
+  <!-- TOOLBAR -->
+  <div class="toolbar">
+    <input type="text" id="search" placeholder="Görev ara..." oninput="render()">
+    <select onchange="filterStatus=this.value;render()">
+      <option value="">Tüm Durumlar</option>
+      <option value="bekliyor">Bekliyor</option>
+      <option value="devam">Devam Ediyor</option>
+      <option value="tamamlandi">Tamamlandı</option>
+      <option value="iptal">İptal</option>
+    </select>
+    <select onchange="filterPriority=this.value;render()">
+      <option value="">Tüm Öncelikler</option>
+      <option value="kritik">Kritik</option>
+      <option value="yuksek">Yüksek</option>
+      <option value="orta">Orta</option>
+      <option value="dusuk">Düşük</option>
+    </select>
+    <button class="btn primary" onclick="toggleForm()">+ Yeni Görev</button>
+  </div>
+
+  <!-- FORM -->
+  <div class="form-panel" id="form-panel">
+    <h3 id="form-title">Yeni Görev Ekle</h3>
+    <div class="form-row">
+      <div class="field">
+        <label>Görev Adı *</label>
+        <input id="f-title" placeholder="Görev adını yazın...">
+      </div>
+      <div class="field">
+        <label>Kategori</label>
+        <input id="f-cat" placeholder="Örn: Geliştirme, Tasarım...">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="field">
+        <label>Öncelik</label>
+        <select id="f-priority">
+          <option value="dusuk">Düşük</option>
+          <option value="orta" selected>Orta</option>
+          <option value="yuksek">Yüksek</option>
+          <option value="kritik">Kritik</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Durum</label>
+        <select id="f-status">
+          <option value="bekliyor" selected>Bekliyor</option>
+          <option value="devam">Devam Ediyor</option>
+          <option value="tamamlandi">Tamamlandı</option>
+          <option value="iptal">İptal</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="field">
+        <label>Başlangıç Tarihi</label>
+        <input type="date" id="f-start">
+      </div>
+      <div class="field">
+        <label>Bitiş Tarihi</label>
+        <input type="date" id="f-end">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="field">
+        <label>Sorumlu Kişi</label>
+        <input id="f-person" placeholder="Adı Soyadı">
+      </div>
+      <div class="field">
+        <label>Atanan Kişi</label>
+        <input id="f-assign" placeholder="Adı Soyadı">
+      </div>
+    </div>
+    <div class="form-row full">
+      <div class="field">
+        <label>Açıklama</label>
+        <textarea id="f-desc" placeholder="Görev detaylarını yazın..."></textarea>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button class="btn" onclick="cancelForm()">İptal</button>
+      <button class="btn primary" onclick="saveTask()">Kaydet</button>
+    </div>
+  </div>
+
+  <!-- LIST VIEW -->
+  <div class="list-view show" id="list-view">
+    <div class="tasks" id="tasks-list"></div>
+  </div>
+
+  <!-- KANBAN VIEW -->
+  <div class="kanban" id="kanban-view">
+    <div class="kb-cols" id="kb-board"></div>
+  </div>
+
+</div>
+
+<script>
+let tasks = [], editId = null, expandedId = null;
+let filterStatus = '', filterPriority = '';
+let currentView = 'list';
+let dragging = null, fromCol = null;
+
+const STORE = 'istakip_v2';
+
+function loadTasks(){
+  try{ const d=localStorage.getItem(STORE); if(d) tasks=JSON.parse(d); }catch(e){ tasks=[]; }
+}
+function saveTasks(){
+  try{ localStorage.setItem(STORE,JSON.stringify(tasks)); }catch(e){}
+}
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
+
+function switchView(v){
+  currentView = v;
+  document.querySelectorAll('.tab-btn').forEach((b,i)=>b.classList.toggle('active',['list','kanban'][i]===v));
+  document.getElementById('list-view').classList.toggle('show', v==='list');
+  document.getElementById('kanban-view').classList.toggle('show', v==='kanban');
+  render();
+}
+
+function toggleForm(){
+  editId=null;
+  document.getElementById('form-title').textContent='Yeni Görev Ekle';
+  clearForm();
+  document.getElementById('form-panel').classList.toggle('show');
+}
+function cancelForm(){ document.getElementById('form-panel').classList.remove('show'); editId=null; }
+function clearForm(){
+  ['f-title','f-cat','f-desc','f-person','f-assign','f-start','f-end'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('f-priority').value='orta';
+  document.getElementById('f-status').value='bekliyor';
+}
+
+function saveTask(){
+  const title=document.getElementById('f-title').value.trim();
+  if(!title){ alert('Görev adı zorunludur.'); return; }
+  const t={
+    id:editId||uid(), title,
+    category:document.getElementById('f-cat').value.trim(),
+    priority:document.getElementById('f-priority').value,
+    status:document.getElementById('f-status').value,
+    description:document.getElementById('f-desc').value.trim(),
+    person:document.getElementById('f-person').value.trim(),
+    assign:document.getElementById('f-assign').value.trim(),
+    start:document.getElementById('f-start').value,
+    end:document.getElementById('f-end').value,
+    created:editId?(tasks.find(x=>x.id===editId)||{}).created||new Date().toISOString():new Date().toISOString()
+  };
+  if(editId){ tasks=tasks.map(x=>x.id===editId?t:x); }
+  else{ tasks.unshift(t); }
+  saveTasks(); cancelForm(); clearForm(); editId=null; render();
+}
+
+function editTask(id){
+  const t=tasks.find(x=>x.id===id); if(!t) return;
+  editId=id;
+  document.getElementById('form-title').textContent='Görevi Düzenle';
+  document.getElementById('f-title').value=t.title;
+  document.getElementById('f-cat').value=t.category||'';
+  document.getElementById('f-priority').value=t.priority;
+  document.getElementById('f-status').value=t.status;
+  document.getElementById('f-desc').value=t.description||'';
+  document.getElementById('f-person').value=t.person||'';
+  document.getElementById('f-assign').value=t.assign||'';
+  document.getElementById('f-start').value=t.start||'';
+  document.getElementById('f-end').value=t.end||'';
+  document.getElementById('form-panel').classList.add('show');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function deleteTask(id){
+  if(!confirm('Bu görevi silmek istediğinizden emin misiniz?')) return;
+  tasks=tasks.filter(t=>t.id!==id);
+  saveTasks(); render();
+}
+
+function toggleDone(id){
+  tasks=tasks.map(t=>t.id===id?{...t,status:t.status==='tamamlandi'?'bekliyor':'tamamlandi'}:t);
+  saveTasks(); render();
+}
+function toggleExpand(id){ expandedId=expandedId===id?null:id; render(); }
+
+const sLabel={bekliyor:'Bekliyor',devam:'Devam Ediyor',tamamlandi:'Tamamlandı',iptal:'İptal'};
+const pLabel={dusuk:'Düşük',orta:'Orta',yuksek:'Yüksek',kritik:'Kritik'};
+const sCls={bekliyor:'s-bekliyor',devam:'s-devam',tamamlandi:'s-tamamlandi',iptal:'s-iptal'};
+const pCls={dusuk:'p-dusuk',orta:'p-orta',yuksek:'p-yuksek',kritik:'p-kritik'};
+
+function fmt(d){ if(!d)return''; const p=d.split('-'); return p[2]+'.'+p[1]+'.'+p[0]; }
+function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function filtered(){
+  const q=document.getElementById('search').value.toLowerCase();
+  return tasks.filter(t=>{
+    if(filterStatus&&t.status!==filterStatus)return false;
+    if(filterPriority&&t.priority!==filterPriority)return false;
+    if(q&&!t.title.toLowerCase().includes(q)&&!(t.category||'').toLowerCase().includes(q))return false;
+    return true;
+  });
+}
+
+function renderStats(){
+  const el=document.getElementById('stats');
+  el.innerHTML=`
+    <div class="stat s-total"><div class="stat-num">${tasks.length}</div><div class="stat-label">Toplam</div></div>
+    <div class="stat s-wait"><div class="stat-num">${tasks.filter(t=>t.status==='bekliyor').length}</div><div class="stat-label">Bekliyor</div></div>
+    <div class="stat s-prog"><div class="stat-num">${tasks.filter(t=>t.status==='devam').length}</div><div class="stat-label">Devam Ediyor</div></div>
+    <div class="stat s-done"><div class="stat-num">${tasks.filter(t=>t.status==='tamamlandi').length}</div><div class="stat-label">Tamamlandı</div></div>
+  `;
+}
+
+function renderList(){
+  const list=filtered();
+  const el=document.getElementById('tasks-list');
+  if(!list.length){ el.innerHTML='<div class="empty">Görev bulunamadı.</div>'; return; }
+  el.innerHTML=list.map(t=>{
+    const exp=expandedId===t.id, done=t.status==='tamamlandi';
+    return `<div class="task-card${exp?' expanded':''}">
+      <div class="task-top">
+        <div class="task-check${done?' done':''}" onclick="toggleDone('${t.id}')">${done?'✓':''}</div>
+        <div class="task-info" onclick="toggleExpand('${t.id}')">
+          <div class="task-title${done?' done':''}">${esc(t.title)}</div>
+          <div class="task-badges">
+            <span class="badge ${pCls[t.priority]}">${pLabel[t.priority]}</span>
+            <span class="badge ${sCls[t.status]}">${sLabel[t.status]}</span>
+            ${t.category?`<span class="badge" style="background:#f1efea;color:#555">${esc(t.category)}</span>`:''}
+          </div>
+        </div>
+      </div>
+      <div class="task-meta">
+        ${t.person?`<span>👤 ${esc(t.person)}</span>`:''}
+        ${t.assign?`<span>→ ${esc(t.assign)}</span>`:''}
+        ${t.end?`<span>📅 ${fmt(t.end)}</span>`:''}
+      </div>
+      <div class="task-detail${exp?' show':''}">
+        ${t.description?`<p>${esc(t.description)}</p>`:''}
+        <div class="task-detail-meta">${t.start?'Başlangıç: '+fmt(t.start)+'  ':''}${t.end?'Bitiş: '+fmt(t.end)+'  ':''}Oluşturulma: ${new Date(t.created).toLocaleDateString('tr-TR')}</div>
+        <div class="task-actions">
+          <button class="btn-sm" onclick="editTask('${t.id}')">Düzenle</button>
+          <button class="btn-sm danger" onclick="deleteTask('${t.id}')">Sil</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+const kbCols=[
+  {id:'bekliyor',label:'Bekliyor',bar:'bar-gray'},
+  {id:'devam',label:'Devam Ediyor',bar:'bar-blue'},
+  {id:'inceleme',label:'İncelemede',bar:'bar-amber'},
+  {id:'tamamlandi',label:'Tamamlandı',bar:'bar-green'},
+];
+
+function renderKanban(){
+  const board=document.getElementById('kb-board');
+  const q=document.getElementById('search').value.toLowerCase();
+  board.innerHTML=kbCols.map(col=>{
+    const colTasks=tasks.filter(t=>{
+      const statusMatch = col.id==='inceleme' ? false : t.status===col.id;
+      if(!statusMatch) return false;
+      if(q&&!t.title.toLowerCase().includes(q)) return false;
+      return true;
+    });
+    return `<div class="kb-col" data-col="${col.id}" ondragover="kbOver(event)" ondrop="kbDrop(event,'${col.id}')">
+      <div class="kb-col-header">
+        <span class="kb-col-title">${col.label}</span>
+        <span class="kb-col-count">${colTasks.length}</span>
+      </div>
+      <div class="kb-bar ${col.bar}"></div>
+      <div class="drop-zone" id="dz-${col.id}">Buraya bırak</div>
+      ${colTasks.map(t=>`
+        <div class="kb-card${t.status==='tamamlandi'?' done-card':''}"
+          draggable="true" data-id="${t.id}"
+          ondragstart="kbDragStart(event,'${t.id}','${col.id}')"
+          ondragend="kbDragEnd(event)">
+          <div class="kb-card-title">${esc(t.title)}</div>
+          <div class="kb-card-meta">
+            <span class="badge ${pCls[t.priority]}">${pLabel[t.priority]}</span>
+            ${t.category?`<span class="kb-card-cat">${esc(t.category)}</span>`:''}
+            ${t.end?`<span class="kb-card-date">${fmt(t.end)}</span>`:''}
+          </div>
+        </div>
+      `).join('')}
+    </div>`;
+  }).join('');
+}
+
+function kbDragStart(e,id,col){ dragging=id; fromCol=col; setTimeout(()=>{ document.querySelector(`[data-id="${id}"]`)?.classList.add('dragging'); document.querySelectorAll('.drop-zone').forEach(d=>d.classList.add('active')); },0); }
+function kbDragEnd(){ document.querySelectorAll('.kb-card').forEach(c=>c.classList.remove('dragging')); document.querySelectorAll('.drop-zone').forEach(d=>d.classList.remove('active')); dragging=null; fromCol=null; }
+function kbOver(e){ e.preventDefault(); }
+function kbDrop(e,toCol){ e.preventDefault(); if(!dragging||fromCol===toCol)return; tasks=tasks.map(t=>t.id===dragging?{...t,status:toCol}:t); saveTasks(); renderKanban(); renderStats(); }
+
+function render(){
+  renderStats();
+  if(currentView==='list') renderList();
+  else renderKanban();
+}
+
+loadTasks();
+render();
+</script>
+</body>
+</html>
